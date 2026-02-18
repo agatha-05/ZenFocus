@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenFocus | Interactive Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #050505; color: #e2e8f0; overflow-x: hidden; }
+        
+        /* 1. KEMBALI KE BACKGROUND ANIMASI (GELAP-TERANG) */
+        .animated-bg {
+            background: linear-gradient(-45deg, #050505, #12372A, #1a4a3e, #000000);
+            background-size: 400% 400%;
+            animation: gradientMove 15s ease infinite;
+            position: fixed; width: 100%; height: 100%; z-index: -1;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(173, 188, 159, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Input Styling */
+        .task-input {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+        }
+        .task-input:focus {
+            outline: none;
+            border-color: #ADBC9F;
+        }
+
+        .active-glow {
+            border-color: #ADBC9F !important;
+            background: rgba(173, 188, 159, 0.1);
+            box-shadow: 0 0 15px rgba(173, 188, 159, 0.1);
+        }
+
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ADBC9F; }
+    </style>
+</head>
+<body>
+
+    <div class="animated-bg"></div>
+
+    <nav class="flex justify-between items-center px-6 md:px-10 py-6 max-w-[1440px] mx-auto">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-[#ADBC9F] rounded-xl flex items-center justify-center animate-pulse">
+                <i class="fa-solid fa-seedling text-black"></i>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight">ZenFocus</h1>
+        </div>
+
+        <div class="flex items-center gap-4 bg-black/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/5">
+            <div class="text-right">
+                <p id="rank-name" class="text-[10px] font-bold text-[#ADBC9F] uppercase tracking-widest">Student</p>
+                <div class="w-24 h-1.5 bg-white/10 rounded-full mt-1 overflow-hidden">
+                    <div id="exp-bar" class="h-full bg-[#ADBC9F] transition-all duration-700" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="h-8 w-8 rounded-full bg-[#ADBC9F] flex items-center justify-center text-black font-bold text-xs" id="level-display">1</div>
+        </div>
+    </nav>
+
+    <main class="max-w-[1440px] mx-auto px-6 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div class="lg:col-span-8 space-y-6">
+            
+            <div class="glass-card p-8 md:p-12 flex flex-col items-center justify-center relative min-h-[400px]">
+                <div class="absolute top-6 left-6 text-xs text-[#ADBC9F] tracking-[0.2em] uppercase font-bold flex items-center gap-2">
+                    <span class="w-2 h-2 bg-[#ADBC9F] rounded-full animate-ping"></span> Live Session
+                </div>
+                
+                <div id="timer" class="text-[100px] md:text-[160px] font-bold tracking-tighter leading-none transition-colors duration-300">25:00</div>
+                
+                <div class="flex gap-4 mt-8 z-10">
+                    <button onclick="toggleTimer()" id="start-btn" class="bg-[#ADBC9F] text-black px-10 py-4 rounded-full font-bold hover:scale-105 active:scale-95 transition shadow-[0_0_20px_rgba(173,188,159,0.3)]">
+                        START FOCUS
+                    </button>
+                    <button onclick="resetTimer()" class="glass-card px-8 py-4 rounded-full font-bold hover:bg-white/10 transition">
+                        RESET
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-card p-6">
+                    <h3 class="font-bold mb-4 flex items-center gap-2 text-sm uppercase tracking-wider opacity-70">
+                        <i class="fa-solid fa-book-open"></i> Study Methods
+                    </h3>
+                    <div id="tech-list" class="space-y-2">
+                        </div>
+                </div>
+
+                <div class="glass-card p-6">
+                    <h3 class="font-bold mb-4 flex items-center gap-2 text-sm uppercase tracking-wider opacity-70">
+                        <i class="fa-solid fa-sliders"></i> Sound Mixer
+                    </h3>
+                    <div id="mixer-list" class="grid grid-cols-2 gap-3">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            
+            <div class="glass-card p-6 flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold">Today's Missions</h3>
+                    <span id="task-count" class="text-xs bg-white/10 px-2 py-1 rounded text-[#ADBC9F]">0 Active</span>
+                </div>
+
+                <div class="flex gap-2 mb-6">
+                    <input type="text" id="new-task-input" placeholder="Add new task..." 
+                        class="task-input flex-1 px-4 py-3 rounded-xl text-sm transition focus:ring-1 focus:ring-[#ADBC9F]">
+                    <button onclick="addTask()" class="bg-[#ADBC9F] text-black w-12 rounded-xl hover:bg-[#9ca98e] transition">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+
+                <div id="task-container" class="space-y-3 overflow-y-auto max-h-[400px] pr-2 flex-1">
+                    <div class="text-center opacity-30 mt-10">
+                        <i class="fa-solid fa-clipboard-check text-4xl mb-2"></i>
+                        <p class="text-sm">No missions yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 bg-[#ADBC9F]/5 border-[#ADBC9F]/20">
+                <p class="text-xs font-bold uppercase opacity-50 mb-1">Total XP Gained</p>
+                <p class="text-3xl font-bold text-[#ADBC9F]" id="total-xp-display">0</p>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card max-w-lg w-full p-8 relative border-[#ADBC9F]/30">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-white/50 hover:text-white text-xl">&times;</button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. STATE & DATA ---
+        let appState = JSON.parse(localStorage.getItem('zenfocus_v3')) || {
+            level: 1,
+            currentExp: 0,
+            totalExp: 0,
+            tasks: [] // { id, title, done }
+        };
+
+        const techniques = [
+            { name: "Feynman Technique", desc: "Teach to learn.", details: "Jelaskan konsep dengan bahasa paling sederhana." },
+            { name: "Pomodoro 25/5", desc: "Classic timing.", details: "Fokus 25 menit, istirahat 5 menit. Ulangi 4x." },
+            { name: "Eisenhower Matrix", desc: "Prioritize tasks.", details: "Bagi tugas menjadi: Penting-Mendesak, Penting-Tidak Mendesak, dst." }
+        ];
+
+        const sounds = [
+            { id: 'rain', name: 'Rain', icon: 'fa-cloud-showers-heavy', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+            { id: 'fire', name: 'Fire', icon: 'fa-fire', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
+            { id: 'cafe', name: 'Cafe', icon: 'fa-mug-hot', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+            { id: 'night', name: 'Night', icon: 'fa-moon', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3' }
+        ];
+
+        let audioPlayers = {};
+        let timerInterval;
+        let timeLeft = 25 * 60;
+        let isTimerRunning = false;
+
+        // --- 2. INITIALIZATION ---
+        function init() {
+            renderTechniques();
+            renderMixer();
+            renderTasks();
+            updateStatsUI();
+
+            // Enter key listener for input
+            document.getElementById('new-task-input').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') addTask();
+            });
+        }
+
+        // --- 3. TASK SYSTEM (FUNCTIONAL) ---
+        function addTask() {
+            const input = document.getElementById('new-task-input');
+            const title = input.value.trim();
+            
+            if (title) {
+                const newTask = {
+                    id: Date.now(),
+                    title: title,
+                    done: false
+                };
+                appState.tasks.unshift(newTask); // Add to top
+                input.value = '';
+                saveState();
+                renderTasks();
+            }
+        }
+
+        function toggleTask(id) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (task) {
+                task.done = !task.done;
+                if (task.done) {
+                    addExp(15); // Reward for completing task
+                    // Move to bottom if done
+                    appState.tasks = appState.tasks.filter(t => t.id !== id);
+                    appState.tasks.push(task);
+                } else {
+                    // Move to top if unchecked
+                    appState.tasks = appState.tasks.filter(t => t.id !== id);
+                    appState.tasks.unshift(task);
+                }
+                saveState();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            if(confirm('Hapus tugas ini?')) {
+                appState.tasks = appState.tasks.filter(t => t.id !== id);
+                saveState();
+                renderTasks();
+            }
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-container');
+            const activeCount = appState.tasks.filter(t => !t.done).length;
+            document.getElementById('task-count').textContent = `${activeCount} Active`;
+
+            if (appState.tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center opacity-30 mt-10">
+                        <i class="fa-solid fa-clipboard-list text-4xl mb-2"></i>
+                        <p class="text-sm">No missions yet.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = appState.tasks.map(t => `
+                <div class="group flex items-center gap-3 p-4 rounded-xl border border-white/5 bg-white/5 hover:bg-white/10 transition-all ${t.done ? 'opacity-50' : ''}">
+                    <div onclick="toggleTask(${t.id})" class="cursor-pointer w-5 h-5 border-2 ${t.done ? 'bg-[#ADBC9F] border-[#ADBC9F]' : 'border-gray-500'} rounded flex items-center justify-center transition">
+                        ${t.done ? '<i class="fa-solid fa-check text-black text-xs"></i>' : ''}
+                    </div>
+                    <span class="flex-1 text-sm font-medium ${t.done ? 'line-through' : ''}">${t.title}</span>
+                    <button onclick="deleteTask(${t.id})" class="text-red-400 opacity-0 group-hover:opacity-100 transition px-2">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- 4. GAMIFICATION & STATE ---
+        function addExp(amount) {
+            appState.currentExp += amount;
+            appState.totalExp += amount;
+            
+            if (appState.currentExp >= 100) {
+                appState.currentExp = appState.currentExp - 100;
+                appState.level++;
+                alert("LEVEL UP! You are getting sharper.");
+            }
+            saveState();
+            updateStatsUI();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('level-display').textContent = appState.level;
+            document.getElementById('exp-bar').style.width = `${appState.currentExp}%`;
+            document.getElementById('total-xp-display').textContent = appState.totalExp;
+            
+            const ranks = ["Student", "Focus Apprentice", "Scholar", "Deep Work Master"];
+            const rankIndex = Math.min(Math.floor(appState.level / 5), ranks.length - 1);
+            document.getElementById('rank-name').textContent = ranks[rankIndex];
+        }
+
+        function saveState() {
+            localStorage.setItem('zenfocus_v3', JSON.stringify(appState));
+        }
+
+        // --- 5. AUDIO & TIMER (ENGINE) ---
+        function renderMixer() {
+            document.getElementById('mixer-list').innerHTML = sounds.map(s => `
+                <div onclick="toggleAudio('${s.id}')" id="card-${s.id}" class="cursor-pointer p-3 rounded-xl bg-white/5 border border-white/5 flex items-center gap-3 hover:bg-white/10 transition">
+                    <i class="fa-solid ${s.icon} opacity-50"></i>
+                    <span class="text-xs font-bold uppercase opacity-70">${s.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleAudio(id) {
+            if (!audioPlayers[id]) {
+                const s = sounds.find(x => x.id === id);
+                audioPlayers[id] = new Audio(s.url);
+                audioPlayers[id].loop = true;
+            }
+            
+            const card = document.getElementById(`card-${id}`);
+            if (audioPlayers[id].paused) {
+                audioPlayers[id].play();
+                card.classList.add('active-glow');
+                card.querySelector('i').classList.replace('opacity-50', 'text-[#ADBC9F]');
+            } else {
+                audioPlayers[id].pause();
+                card.classList.remove('active-glow');
+                card.querySelector('i').classList.replace('text-[#ADBC9F]', 'opacity-50');
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('start-btn');
+            const display = document.getElementById('timer');
+            
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                btn.textContent = "RESUME";
+                display.classList.remove('text-[#ADBC9F]');
+            } else {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if(timeLeft % 60 === 0) addExp(2); // XP per minute
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        addExp(50); // Big bonus
+                        alert("Session Complete!");
+                        resetTimer();
+                    }
+                }, 1000);
+                btn.textContent = "PAUSE";
+                display.classList.add('text-[#ADBC9F]');
+            }
+            isTimerRunning = !isTimerRunning;
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('timer').textContent = `${m}:${s < 10 ? '0'+s : s}`;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeLeft = 25 * 60;
+            updateTimerDisplay();
+            document.getElementById('start-btn').textContent = "START FOCUS";
+            document.getElementById('timer').classList.remove('text-[#ADBC9F]');
+        }
+
+        // --- 6. TECH RENDER & MODAL ---
+        function renderTechniques() {
+            document.getElementById('tech-list').innerHTML = techniques.map((t, i) => `
+                <div onclick="openModal(${i})" class="p-3 rounded-xl border border-white/5 bg-white/5 hover:bg-[#ADBC9F]/20 cursor-pointer flex justify-between items-center group transition">
+                    <div>
+                        <p class="text-sm font-bold group-hover:text-[#ADBC9F] transition">${t.name}</p>
+                        <p class="text-[10px] opacity-40">${t.desc}</p>
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-[10px] opacity-0 group-hover:opacity-100 transition -translate-x-2 group-hover:translate-x-0"></i>
+                </div>
+            `).join('');
+        }
+
+        function openModal(index) {
+            const t = techniques[index];
+            document.getElementById('modal-content').innerHTML = `
+                <h2 class="text-2xl font-bold text-[#ADBC9F] mb-2">${t.name}</h2>
+                <p class="text-lg mb-6">${t.desc}</p>
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10">
+                    <p class="opacity-80 leading-relaxed">${t.details}</p>
+                </div>
+                <button onclick="closeModal()" class="mt-6 w-full py-3 bg-[#ADBC9F] text-black font-bold rounded-xl hover:opacity-90 transition">Got it</button>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        // Run
+        init();
+    </script>
+</body>
+</html>
